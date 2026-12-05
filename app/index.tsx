@@ -1,18 +1,20 @@
 import * as React from 'react';
 import { Text, View } from 'react-native';
 import { createFfappClient } from '@ffapp/api-client';
-import type { ReadinessResponse, SystemMetaResponse } from '@ffapp/contracts';
-import { createConsentStore, createFfappI18n, getDirection, type SupportedLocale } from '@ffapp/core';
+import type { AuthTokenResponse, ReadinessResponse, SystemMetaResponse, UserProfile } from '@ffapp/contracts';
+import { createAuthSessionStore, createConsentStore, createFfappI18n, getDirection, type SupportedLocale } from '@ffapp/core';
 import { getRnTheme } from '@ffapp/tokens/rn';
 import { Card, PrimaryButton, Screen, StatusBadge } from '../src/ui/primitives';
 
 const consentStore = createConsentStore();
+const authStore = createAuthSessionStore();
 
 export default function HomeScreen() {
   const [themeMode, setThemeMode] = React.useState<'light' | 'dark'>('light');
   const [locale, setLocale] = React.useState<SupportedLocale>('en');
   const [meta, setMeta] = React.useState<SystemMetaResponse | null>(null);
   const [readiness, setReadiness] = React.useState<ReadinessResponse | null>(null);
+  const [activeUser, setActiveUser] = React.useState<UserProfile | null>(authStore.getState().user);
   const [errorText, setErrorText] = React.useState<string | null>(null);
 
   const theme = getRnTheme(themeMode);
@@ -20,8 +22,9 @@ export default function HomeScreen() {
   const dir = getDirection(locale);
   const consent = consentStore.getState();
 
+  const baseUrl = process.env['EXPO_PUBLIC_API_BASE_URL'] || 'https://localhost:8443';
+
   const loadStatus = React.useCallback(async () => {
-    const baseUrl = process.env['EXPO_PUBLIC_API_BASE_URL'] || 'https://localhost:8443';
     try {
       const client = createFfappClient({ baseUrl });
       const [metaRes, readyRes] = await Promise.all([
@@ -34,11 +37,44 @@ export default function HomeScreen() {
     } catch (err) {
       setErrorText(err instanceof Error ? err.message : 'Unable to reach Gateway');
     }
-  }, []);
+  }, [baseUrl]);
 
   React.useEffect(() => {
     void loadStatus();
+    return authStore.subscribe((next) => setActiveUser(next.user));
   }, [loadStatus]);
+
+  const signInDemo = async () => {
+    try {
+      const res = await fetch(`${baseUrl}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'pro@linzerhub.local', password: 'Password123!', device_name: 'Expo Mobile' }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const auth = (await res.json()) as AuthTokenResponse;
+      await authStore.setSession({ user: auth.user, accessToken: auth.access_token });
+      setErrorText(null);
+    } catch (err) {
+      setErrorText(err instanceof Error ? err.message : 'Sign-in failed');
+    }
+  };
+
+  const startGuest = async () => {
+    try {
+      const res = await fetch(`${baseUrl}/api/v1/auth/guest`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ display_name: 'Mobile Guest' }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const auth = (await res.json()) as AuthTokenResponse;
+      await authStore.setSession({ user: auth.user, accessToken: auth.access_token });
+      setErrorText(null);
+    } catch (err) {
+      setErrorText(err instanceof Error ? err.message : 'Guest start failed');
+    }
+  };
 
   return (
     <Screen theme={theme}>
@@ -69,6 +105,40 @@ export default function HomeScreen() {
             </Text>
           </Card>
         ) : null}
+
+        <Card theme={theme} title="Identity & Session (Stage 2)">
+          {activeUser ? (
+            <>
+              <Text allowFontScaling style={{ color: theme.colors.textPrimary }}>
+                Signed in: {activeUser.email}
+              </Text>
+              <PrimaryButton
+                theme={theme}
+                label={i18n.t('auth.signOut')}
+                onPress={() => {
+                  void authStore.clearSession(false);
+                }}
+              />
+            </>
+          ) : (
+            <>
+              <PrimaryButton
+                theme={theme}
+                label={i18n.t('auth.signIn')}
+                onPress={() => {
+                  void signInDemo();
+                }}
+              />
+              <PrimaryButton
+                theme={theme}
+                label={i18n.t('auth.guestMode')}
+                onPress={() => {
+                  void startGuest();
+                }}
+              />
+            </>
+          )}
+        </Card>
 
         <Card theme={theme} title="Privacy & Controls">
           <Text allowFontScaling style={{ color: theme.colors.textMuted }}>
