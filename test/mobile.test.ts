@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { createConsentStore, getDirection } from '@ffapp/core';
+import { darkRnTheme, getRnTheme, lightRnTheme } from '@ffapp/tokens/rn';
+import {
+  buildAndroidHardenedManifestConfig,
+  buildIosHardenedPlist,
+  IOS_PRIVACY_MANIFEST_DATA,
+} from '../plugins/withHardenedSecurity';
+
+describe('Expo Mobile Stage 1 Hardening & Shared Integration', () => {
+  it('enforces iOS ATS, PrivacyInfo.xcprivacy, and Android cleartext/backup blocks', () => {
+    const plist = buildIosHardenedPlist();
+    expect(plist.ITSAppUsesNonExemptEncryption).toBe(false);
+    expect(plist.NSAppTransportSecurity).toEqual({ NSAllowsArbitraryLoads: false });
+    expect(IOS_PRIVACY_MANIFEST_DATA.NSPrivacyAccessedAPITypes.length).toBeGreaterThanOrEqual(3);
+
+    const android = buildAndroidHardenedManifestConfig();
+    expect(android.allowBackup).toBe(false);
+    expect(android.networkSecurityConfigXml).toContain('cleartextTrafficPermitted="false"');
+  });
+
+  it('consumes Layer 1 @ffapp/tokens RN theme & @ffapp/core defaults', () => {
+    expect(getRnTheme('light')).toEqual(lightRnTheme);
+    expect(getRnTheme('dark')).toEqual(darkRnTheme);
+    expect(getDirection('he')).toBe('rtl');
+    expect(createConsentStore().getState().analytics).toBe(false);
+  });
+});

@@ -1,0 +1,33 @@
+{
+  "name": "linzer-examples-ffapp-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "React Native + Expo SDK 52 (Prebuild/CNG) iOS & Android client for Linzer Hub",
+  "main": "expo-router/entry",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "expo start --port 8081",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "verify": "npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "@ffapp/api-client": "file:../linzer-examples-ffapp-shared/packages/api-client",
+    "@ffapp/contracts": "file:../linzer-examples-ffapp-shared/packages/contracts",
+    "@ffapp/core": "file:../linzer-examples-ffapp-shared/packages/core",
+    "@ffapp/tokens": "file:../linzer-examples-ffapp-shared/packages/tokens",
+    "expo": "^52.0.40",
+    "expo-router": "^4.0.19",
+    "expo-status-bar": "~2.0.1",
+    "react": "18.3.1",
+    "react-native": "0.76.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/react": "~18.3.12",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.8"
+  }
+}
