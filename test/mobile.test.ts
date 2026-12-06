@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createConsentStore, getDirection } from '@ffapp/core';
+import { createConsentStore, createWorkspaceCacheStore, formatRegionalDateTime, getDirection } from '@ffapp/core';
 import { darkRnTheme, getRnTheme, lightRnTheme } from '@ffapp/tokens/rn';
 import {
   buildAndroidHardenedManifestConfig,
@@ -24,5 +24,7 @@ describe('Expo Mobile Stage 1 Hardening & Shared Integration', () => {
     expect(getRnTheme('dark')).toEqual(darkRnTheme);
     expect(getDirection('he')).toBe('rtl');
     expect(createConsentStore().getState().analytics).toBe(false);
+    expect(formatRegionalDateTime('2026-12-06T00:00:00.000Z')).toContain('2026');
+    expect(createWorkspaceCacheStore().getState().outbox).toEqual([]);
   });
 });

@@ -2,12 +2,21 @@ import * as React from 'react';
 import { Text, View } from 'react-native';
 import { createFfappClient } from '@ffapp/api-client';
 import type { AuthTokenResponse, ReadinessResponse, SystemMetaResponse, UserProfile } from '@ffapp/contracts';
-import { createAuthSessionStore, createConsentStore, createFfappI18n, getDirection, type SupportedLocale } from '@ffapp/core';
+import {
+  createAuthSessionStore,
+  createConsentStore,
+  createFfappI18n,
+  createWorkspaceCacheStore,
+  formatRegionalDateTime,
+  getDirection,
+  type SupportedLocale,
+} from '@ffapp/core';
 import { getRnTheme } from '@ffapp/tokens/rn';
 import { Card, PrimaryButton, Screen, StatusBadge } from '../src/ui/primitives';
 
 const consentStore = createConsentStore();
 const authStore = createAuthSessionStore();
+const workspaceCache = createWorkspaceCacheStore();
 
 export default function HomeScreen() {
   const [themeMode, setThemeMode] = React.useState<'light' | 'dark'>('light');
@@ -106,17 +115,21 @@ export default function HomeScreen() {
           </Card>
         ) : null}
 
-        <Card theme={theme} title="Identity & Session (Stage 2)">
+        <Card theme={theme} title="Identity & Workspace Session (Stage 3)">
           {activeUser ? (
             <>
               <Text allowFontScaling style={{ color: theme.colors.textPrimary }}>
-                Signed in: {activeUser.email}
+                Signed in: {activeUser.email} ({formatRegionalDateTime(activeUser.created_at)})
+              </Text>
+              <Text allowFontScaling style={{ color: theme.colors.textMuted }}>
+                Offline drafts cached: {Object.keys(workspaceCache.getState().drafts).length}
               </Text>
               <PrimaryButton
                 theme={theme}
                 label={i18n.t('auth.signOut')}
                 onPress={() => {
                   void authStore.clearSession(false);
+                  void workspaceCache.purgeAllUserData();
                 }}
               />
             </>
