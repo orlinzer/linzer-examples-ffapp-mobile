@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   EU_AI_ACT_ART50_NOTICE,
+  computeAdaptiveSimulcastLayer,
   createConsentStore,
   createEntitlementStore,
   createWorkspaceCacheStore,
+  evaluateRecordingBanner,
   evaluateRolloutFlag,
   formatCitationLabel,
   formatRegionalDateTime,
@@ -11,6 +13,7 @@ import {
   getPermissionRationale,
   isSemverAtLeast,
   parseSseChunk,
+  resolveAudioOnlyFallback,
   scrubPiiObject,
   scrubPiiString,
   shouldRenderAds,
@@ -83,5 +86,28 @@ describe('Expo Mobile Stage 1 Hardening & Shared Integration', () => {
     const sse = parseSseChunk('event: token\ndata: {"text":"grounded"}\n\n');
     expect(sse.events).toEqual([{ event: 'token', data: '{"text":"grounded"}' }]);
     expect(formatCitationLabel(1, 'Runbook', 0.91)).toBe('[1] Runbook (91%)');
+  });
+
+  it('evaluates audio-only fallback, adaptive simulcast layers, and recording banners (Stage 7B)', () => {
+    const lobby = resolveAudioOnlyFallback(
+      {
+        audioInputId: 'default',
+        videoInputId: 'default',
+        audioOutputId: 'speaker',
+        echoCancellation: true,
+        noiseSuppression: true,
+        audioOnly: false,
+      },
+      { cameraGranted: false, micGranted: true },
+    );
+    expect(lobby.audioOnly).toBe(true);
+    expect(lobby.canJoin).toBe(true);
+    expect(
+      computeAdaptiveSimulcastLayer({ rttMs: 780, jitterMs: 92, packetLossPct: 21, availableBitrateKbps: 80 })
+        .shouldRestartIce,
+    ).toBe(true);
+    expect(evaluateRecordingBanner({ recording_active: true, transcription_active: false }, false).bannerRequired).toBe(
+      true,
+    );
   });
 });
