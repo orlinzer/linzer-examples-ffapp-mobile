@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  EU_AI_ACT_ART50_NOTICE,
   createConsentStore,
   createEntitlementStore,
   createWorkspaceCacheStore,
   evaluateRolloutFlag,
+  formatCitationLabel,
   formatRegionalDateTime,
   getDirection,
   getPermissionRationale,
   isSemverAtLeast,
+  parseSseChunk,
   scrubPiiObject,
   scrubPiiString,
   shouldRenderAds,
@@ -73,5 +76,12 @@ describe('Expo Mobile Stage 1 Hardening & Shared Integration', () => {
     expect(isSemverAtLeast('0.5.0', '1.0.0')).toBe(false);
     expect(evaluateRolloutFlag('obs', true, 100, 'user-1')).toBe(true);
     expect(evaluateRolloutFlag('obs', true, 0, 'user-1')).toBe(false);
+  });
+
+  it('parses AI SSE frames, formats citations, and carries EU AI Act Art 50 disclosure (Stage 7A)', () => {
+    expect(EU_AI_ACT_ART50_NOTICE).toContain('EU AI Act Article 50');
+    const sse = parseSseChunk('event: token\ndata: {"text":"grounded"}\n\n');
+    expect(sse.events).toEqual([{ event: 'token', data: '{"text":"grounded"}' }]);
+    expect(formatCitationLabel(1, 'Runbook', 0.91)).toBe('[1] Runbook (91%)');
   });
 });
