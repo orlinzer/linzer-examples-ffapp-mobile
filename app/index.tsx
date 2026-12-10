@@ -9,6 +9,7 @@ import {
   createWorkspaceCacheStore,
   formatRegionalDateTime,
   getDirection,
+  getPermissionRationale,
   type SupportedLocale,
 } from '@ffapp/core';
 import { getRnTheme } from '@ffapp/tokens/rn';
@@ -153,9 +154,12 @@ export default function HomeScreen() {
           )}
         </Card>
 
-        <Card theme={theme} title="Privacy & Controls">
+        <Card theme={theme} title="Privacy, Permissions & Controls (Stage 4)">
           <Text allowFontScaling style={{ color: theme.colors.textMuted }}>
-            Consent defaults: analytics={String(consent.analytics)}, replay={String(consent.replay)}
+            {getPermissionRationale('notifications', locale).title} — {getPermissionRationale('notifications', locale).rationale}
+          </Text>
+          <Text allowFontScaling style={{ color: theme.colors.textMuted }}>
+            Consent defaults: analytics={String(consent.analytics)}, replay={String(consent.replay)} · Legal: /terms · /privacy
           </Text>
           <PrimaryButton
             theme={theme}
