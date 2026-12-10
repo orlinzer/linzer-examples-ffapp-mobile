@@ -3,9 +3,13 @@ import {
   createConsentStore,
   createEntitlementStore,
   createWorkspaceCacheStore,
+  evaluateRolloutFlag,
   formatRegionalDateTime,
   getDirection,
   getPermissionRationale,
+  isSemverAtLeast,
+  scrubPiiObject,
+  scrubPiiString,
   shouldRenderAds,
 } from '@ffapp/core';
 import { darkRnTheme, getRnTheme, lightRnTheme } from '@ffapp/tokens/rn';
@@ -55,5 +59,19 @@ describe('Expo Mobile Stage 1 Hardening & Shared Integration', () => {
     expect(shouldRenderAds(entStore.getState().entitlement, { advertising: false }).personalized).toBe(false);
     entStore.getState().setEntitlement({ ...entStore.getState().entitlement!, ad_free: true, status: 'active' });
     expect(shouldRenderAds(entStore.getState().entitlement, { advertising: true }).shouldRender).toBe(false);
+  });
+
+  it('scrubs PII in client telemetry and evaluates force-update semver + rollout flags (Stage 6)', () => {
+    expect(scrubPiiString('Contact alice@example.com with JWT eyJhbGciOiJFZERTQSJ9.eyJzdWIiOiIxMjM0NTYifQ.sig123456')).toBe(
+      'Contact [REDACTED_EMAIL] with JWT [REDACTED_JWT]',
+    );
+    expect(scrubPiiObject({ email: 'a@b.com', note: 'user@c.org' })).toEqual({
+      email: '[REDACTED]',
+      note: '[REDACTED_EMAIL]',
+    });
+    expect(isSemverAtLeast('1.0.0', '1.0.0')).toBe(true);
+    expect(isSemverAtLeast('0.5.0', '1.0.0')).toBe(false);
+    expect(evaluateRolloutFlag('obs', true, 100, 'user-1')).toBe(true);
+    expect(evaluateRolloutFlag('obs', true, 0, 'user-1')).toBe(false);
   });
 });
