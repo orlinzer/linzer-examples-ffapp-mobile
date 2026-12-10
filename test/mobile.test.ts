@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   createConsentStore,
+  createEntitlementStore,
   createWorkspaceCacheStore,
   formatRegionalDateTime,
   getDirection,
   getPermissionRationale,
+  shouldRenderAds,
 } from '@ffapp/core';
 import { darkRnTheme, getRnTheme, lightRnTheme } from '@ffapp/tokens/rn';
 import {
@@ -35,5 +37,23 @@ describe('Expo Mobile Stage 1 Hardening & Shared Integration', () => {
     expect(formatRegionalDateTime('2026-12-06T00:00:00.000Z')).toContain('2026');
     expect(createWorkspaceCacheStore().getState().outbox).toEqual([]);
     expect(getPermissionRationale('notifications', 'en').permission).toBe('notifications');
+
+    const entStore = createEntitlementStore({
+      tenant_id: '00000000-0000-7000-8000-000000000202',
+      plan_code: 'free',
+      plan_name: 'Free',
+      provider: 'local_sim',
+      status: 'free',
+      ad_free: false,
+      current_period_end: null,
+      grace_until: null,
+      trial_reminder_sent_at: null,
+      recovery_banner: 'none',
+      quotas: { max_seats: 3, max_items: 50, max_storage_bytes: 52428800, max_ai_tokens_monthly: 5000 },
+      meters: [],
+    });
+    expect(shouldRenderAds(entStore.getState().entitlement, { advertising: false }).personalized).toBe(false);
+    entStore.getState().setEntitlement({ ...entStore.getState().entitlement!, ad_free: true, status: 'active' });
+    expect(shouldRenderAds(entStore.getState().entitlement, { advertising: true }).shouldRender).toBe(false);
   });
 });
