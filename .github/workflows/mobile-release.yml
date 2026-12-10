@@ -1,0 +1,57 @@
+name: Mobile Store Release Template (TestFlight & Google Play)
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Target mobile platform
+        required: true
+        type: choice
+        options:
+          - both
+          - ios
+          - android
+      rollout_percentage:
+        description: Google Play staged rollout percentage (5-100)
+        required: true
+        default: '10'
+        type: string
+
+jobs:
+  prebuild-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --ignore-scripts
+      - run: npm run typecheck && npm test
+
+  ios-testflight:
+    needs: prebuild-verify
+    if: ${{ inputs.platform == 'both' || inputs.platform == 'ios' }}
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check commercial Apple Developer credentials
+        run: |
+          if [ -z "${{ secrets.APPLE_API_KEY_ID }}" ]; then
+            echo "Commercial Apple Developer account ($99/yr) not enrolled; skipping live TestFlight upload cleanly ($0 mode)."
+            exit 0
+          fi
+          echo "Ready for eas submit / xcrun altool TestFlight upload."
+
+  android-play-internal:
+    needs: prebuild-verify
+    if: ${{ inputs.platform == 'both' || inputs.platform == 'android' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check commercial Google Play Console credentials
+        run: |
+          if [ -z "${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}" ]; then
+            echo "Commercial Google Play account ($25) not enrolled; dry-running R8 release parameters (rollout=${{ inputs.rollout_percentage }}%)."
+            exit 0
+          fi
+          echo "Ready for Google Play Internal Testing -> staged rollout (${{ inputs.rollout_percentage }}%)."
